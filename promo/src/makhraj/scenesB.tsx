@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {CameraRig} from '../components/CameraRig';
 import {GoldFrame} from '../components/GoldFrame';
 import {ScreenPanel} from '../components/ScreenPanel';
@@ -271,93 +271,152 @@ export const SceneEverything: React.FC = () => {
 
 // ───────────────────────── 9 · Experience ─────────────────────────
 
+/** A tap: a soft ivory ripple, as on a touch screen. */
+const TapRipple: React.FC<{x: number; y: number; at: number}> = ({x, y, at}) => {
+  const frame = useCurrentFrame();
+  const t = progress(frame, at, 18, ease.out);
+  if (t <= 0 || t >= 1) return null;
+  const r = mix(10, 70, t);
+  return (
+    <>
+      <div style={{position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', background: `rgba(244,240,230,${0.42 * (1 - t)})`, border: `2px solid rgba(200,164,93,${0.7 * (1 - t)})`}} />
+      <div style={{position: 'absolute', left: x - 14, top: y - 14, width: 28, height: 28, borderRadius: '50%', background: `rgba(255,255,255,${0.75 * (1 - progress(frame, at, 8))})`}} />
+    </>
+  );
+};
+
 /**
  * "…brought together in one immersive learning experience. Not just learning
  * where a letter comes from, but seeing it, understanding it, and refining the way you recite."
+ *
+ * Shown as the app itself, full-bleed, with native navigation transitions:
+ * the 3D view → a tap opens the wāw lesson (container reveal) → the practice
+ * screen pushes in → a tap on the answer. Screenshots are unaltered; the tap,
+ * ripple and ring are overlays.
  */
 export const SceneExperience: React.FC = () => {
   const frame = useCurrentFrame();
   const L = useLayout();
-  const v = win(frame, 1464, 1805, 22, 26);
+  const v = win(frame, 1464, 1805, 24, 26);
   if (v <= 0) return null;
-  const gather = progress(frame, 1464, 44, ease.out);
-  const drift = progress(frame, 1464, 340, ease.soft);
 
-  // Focus weights move continuously from panel to panel (no jumps when the lead changes)
-  const into = (k: number) => progress(frame, [CUE.seeing, CUE.understanding, CUE.refining][k] - 4, 18, ease.inOut);
-  const anyLead = into(0);
-  const weight = (i: number) => into(i) - (i < 2 ? into(i + 1) : 0);
-  const panels: Array<{screen: keyof typeof MK_SCREENS; crop?: Rect; w: [number, number]; pos: [[number, number], [number, number]]}> = [
-    {screen: 'jaw', w: [560, 420], pos: [[-560, -20], [-270, 0]]},
-    {screen: 'waw', crop: union(R.waw.header, R.waw.intro), w: [460, 600], pos: [[0, 10], [0, 0]]},
-    {screen: 'practice', crop: R.practice.card, w: [380, 440], pos: [[540, 0], [270, 0]]},
-  ];
+  // App viewport: the whole frame in vertical; the right of frame in landscape, feathered into the dark
+  const vp = L.landscape ? {x: 820, y: 0, w: 1100, h: L.h} : {x: 0, y: 0, w: L.w, h: L.h};
+  const enter = progress(frame, 1464, 40, ease.out);
+
+  // Navigation beats
+  const tap1 = CUE.understanding - 12; // tap on the 3D view → opens the lesson
+  const open = progress(frame, tap1 + 4, 20, ease.inOut);
+  const push = progress(frame, CUE.refining - 6, 20, ease.inOut);
+  const tap2 = CUE.refining + 18; // tap on "al-Ḥalq"
+  const ring = progress(frame, tap2 + 4, 14, ease.out);
+
+  /** Cover-fit an image of natural size into the viewport, with a vertical scroll position (px of overflow). */
+  const fit = (nw: number, nh: number, scroll: number, zoom = 1) => {
+    const s = Math.max(vp.w / nw, vp.h / nh) * zoom;
+    const W = nw * s;
+    const H = nh * s;
+    const top = -Math.min(Math.max(0, H - vp.h), scroll);
+    return {s, W, H, left: (vp.w - W) / 2, top};
+  };
+
+  // 1 · Seeing — the live 3D view
+  const vid = fit(768, 1260, L.landscape ? 330 : 0, mix(1.12, 1.04, progress(frame, 1464, 220, ease.soft)));
+  // 2 · Understanding — the wāw lesson, scrolling gently
+  const waw = MK_SCREENS.waw.natural;
+  const wawFit = fit(waw.width, waw.height, (L.landscape ? 120 : 0) + progress(frame, tap1 + 10, 120, ease.inOut) * (L.landscape ? 260 : 40), 1);
+  // 3 · Refining — practice
+  const pr = MK_SCREENS.practice.natural;
+  const prFit = fit(pr.width, pr.height, L.landscape ? 190 : 0, 1);
+  const opt = R.practice.optHalq;
+  const tapAt = {x: prFit.left + (opt.x + opt.w * 0.32) * prFit.s, y: prFit.top + (opt.y + opt.h / 2) * prFit.s};
+  const revealAt = {x: vp.w / 2, y: vp.h * 0.46};
+  const maxR = Math.hypot(vp.w, vp.h);
+
+  const layer: React.CSSProperties = {position: 'absolute', inset: 0, overflow: 'hidden'};
+  const feather = L.landscape ? 'linear-gradient(90deg, transparent 0%, #000 22%, #000 100%)' : undefined;
+
+  return (
+    <AbsoluteFill style={{opacity: v}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: vp.x,
+          top: vp.y,
+          width: vp.w,
+          height: vp.h,
+          overflow: 'hidden',
+          opacity: enter,
+          filter: enter < 1 ? `blur(${(1 - enter) * 10}px)` : undefined,
+          transform: `scale(${mix(1.06, 1, enter)})`,
+          WebkitMaskImage: feather,
+          maskImage: feather,
+          background: MK.ivory,
+        }}
+      >
+        {/* 1 · 3D view */}
+        <div style={{...layer, transform: `scale(${1 + open * 0.08})`, opacity: 1 - open * 0.6}}>
+          <Sequence from={1464} durationInFrames={349} layout="none">
+            <OffthreadVideo src={staticFile('makhraj/video/3d-point5-orbit-slow.mp4')} muted style={{position: 'absolute', left: vid.left, top: vid.top, width: vid.W, height: vid.H, maxWidth: 'none'}} />
+          </Sequence>
+        </div>
+        <TapRipple x={revealAt.x} y={revealAt.y} at={tap1} />
+
+        {/* 2 · lesson opens from the tap point */}
+        {open > 0 ? (
+          <div
+            style={{
+              ...layer,
+              clipPath: `circle(${open * maxR}px at ${revealAt.x}px ${revealAt.y}px)`,
+              transform: `translateX(${-push * vp.w * 0.3}px)`,
+            }}
+          >
+            <Img src={MK_SCREENS.waw.src} style={{position: 'absolute', left: wawFit.left, top: wawFit.top, width: wawFit.W, height: wawFit.H, maxWidth: 'none'}} />
+            <div style={{...layer, background: `rgba(6,31,25,${push * 0.45})`}} />
+          </div>
+        ) : null}
+
+        {/* 3 · practice pushes in from the right */}
+        {push > 0 ? (
+          <div style={{...layer, transform: `translateX(${(1 - push) * vp.w}px)`, boxShadow: '-30px 0 60px rgba(0,0,0,0.35)'}}>
+            <Img src={MK_SCREENS.practice.src} style={{position: 'absolute', left: prFit.left, top: prFit.top, width: prFit.W, height: prFit.H, maxWidth: 'none'}} />
+            {ring > 0 ? (
+              <svg style={{position: 'absolute', left: prFit.left, top: prFit.top, width: prFit.W, height: prFit.H, overflow: 'visible'}} viewBox={`0 0 ${pr.width} ${pr.height}`}>
+                <rect x={opt.x} y={opt.y} width={opt.w} height={opt.h} rx={26} fill={`rgba(200,164,93,${0.1 * ring})`} stroke={MK.gold} strokeWidth={3} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - ring} style={{filter: `drop-shadow(0 0 10px ${MK.goldSoft})`}} />
+              </svg>
+            ) : null}
+            <TapRipple x={tapAt.x} y={tapAt.y} at={tap2} />
+          </div>
+        ) : null}
+      </div>
+
+      {/* Legibility: deep-green scrim where the words sit (vertical) */}
+      {!L.landscape ? <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 760, background: `linear-gradient(180deg, rgba(9,43,35,0) 0%, rgba(9,43,35,0.82) 45%, ${MK.forest} 75%)`, opacity: enter}} /> : null}
+
+      <WordsBlock L={L} />
+    </AbsoluteFill>
+  );
+};
+
+const WordsBlock: React.FC<{L: ReturnType<typeof useLayout>}> = ({L}) => {
+  const frame = useCurrentFrame();
   const words = [
     {t: 'Seeing', at: CUE.seeing},
     {t: 'Understanding', at: CUE.understanding},
     {t: 'Refining', at: CUE.refining},
   ];
-  const cy = L.landscape ? L.cy - 20 : 860;
-
+  const box: React.CSSProperties = L.landscape ? {position: 'absolute', left: 0, width: 900, top: L.cy - 50} : {position: 'absolute', left: 0, right: 0, top: 1560};
   return (
-    <AbsoluteFill style={{opacity: v}}>
-      <AbsoluteFill style={{transform: `scale(${1.04 - drift * 0.04})`}}>
-        {panels.map((p, i) => {
-          const [dx, dy] = p.pos[L.landscape ? 0 : 1];
-          const fw = weight(i); // 0…1 this panel leads
-          const dim = Math.max(0, anyLead - fw); // 0…1 another panel leads
-          const toward = L.landscape ? 1 : 1 - 0.75 * fw;
-          const x = L.cx + dx * mix(1.4, 1, gather) * toward + float(frame, 5, 220, i);
-          const y = cy + dy + float(frame, 5, 200, i + 2);
-          const scale = 1 + 0.1 * fw - 0.06 * dim;
-          const opacity = gather * (1 - 0.45 * dim);
-          const zIndex = fw > 0.5 ? 3 : 1;
-          const w = p.w[L.landscape ? 0 : 1];
-          if (p.screen === 'jaw') {
-            return (
-              <VideoPanel
-                key={i}
-                take="point5OrbitSlow"
-                from={1464}
-                tilt={2.5}
-                width={L.landscape ? 380 : 420}
-                x={x}
-                y={y}
-                scale={scale}
-                opacity={opacity}
-                zIndex={zIndex}
-              />
-            );
-          }
-          return (
-            <ScreenPanel
-              key={i}
-              screen={MK_SCREENS[p.screen]}
-              crop={p.crop}
-              width={w}
-              x={x}
-              y={y}
-              scale={scale}
-              opacity={opacity}
-              blur={2.5 * dim}
-              rotateY={L.landscape ? (i - 1) * -8 * (1 - fw) : 0}
-              radius={26}
-              shadow={0}
-              edge={0}
-              style={{...DARK_PANEL, zIndex}}
-            />
-          );
-        })}
-      </AbsoluteFill>
-      <div style={{position: 'absolute', left: 0, right: 0, top: L.landscape ? L.h - 190 : 1420, textAlign: 'center'}}>
+    <>
+      <div style={{...box, top: L.landscape ? L.cy - 20 : 1580, textAlign: 'center'}}>
         <Caption text="One immersive learning experience" appear={win(frame, CUE.immersive - 10, CUE.seeing - 8, 14, 12)} size={L.landscape ? 22 : 26} />
       </div>
       {words.map((w, i) => (
-        <div key={w.t} style={{position: 'absolute', left: 0, right: 0, top: L.landscape ? L.h - 210 : 1400}}>
-          <LightSweepText text={w.t} start={w.at - 4} size={L.landscape ? 78 : 82} duration={20} exitStart={i < 2 ? words[i + 1].at - 20 : 1782} />
+        <div key={w.t} style={box}>
+          <LightSweepText text={w.t} start={w.at - 4} size={L.landscape ? 84 : 86} duration={20} exitStart={i < 2 ? words[i + 1].at - 20 : 1782} />
         </div>
       ))}
-    </AbsoluteFill>
+    </>
   );
 };
 

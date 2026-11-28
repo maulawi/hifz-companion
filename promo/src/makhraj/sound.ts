@@ -57,7 +57,11 @@ add(CUE.everything - 8, 'page-turn', 0.16);
 add(CUE.everything, 'chime-low', 0.18);
 // 9 · Experience
 add(1464, 'whoosh-wide', 0.2);
-[CUE.seeing, CUE.understanding, CUE.refining].forEach((c) => add(c - 4, 'gold-ping', 0.14));
+add(CUE.seeing - 4, 'gold-ping', 0.14);
+add(CUE.understanding - 12, 'tap', 0.26); // tap opens the lesson
+add(CUE.understanding - 6, 'whoosh-short', 0.14);
+add(CUE.refining - 6, 'whoosh-short', 0.18); // practice pushes in
+add(CUE.refining + 18, 'tap', 0.28); // tap on al-Ḥalq
 // 10 · CTA
 add(1794, 'whoosh-wide', 0.18);
 [CUE.ctaExplore, CUE.ctaUnderstand, CUE.ctaRefine].forEach((c) => add(c - 4, 'tick', 0.22));
