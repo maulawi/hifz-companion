@@ -312,16 +312,20 @@ export const SceneExperience: React.FC = () => {
   const ring = progress(frame, tap2 + 4, 14, ease.out);
 
   /** Cover-fit an image of natural size into the viewport, with a vertical scroll position (px of overflow). */
-  const fit = (nw: number, nh: number, scroll: number, zoom = 1) => {
+  const fit = (nw: number, nh: number, scroll: number, zoom = 1, alignX = 0.5) => {
     const s = Math.max(vp.w / nw, vp.h / nh) * zoom;
     const W = nw * s;
     const H = nh * s;
     const top = -Math.min(Math.max(0, H - vp.h), scroll);
-    return {s, W, H, left: (vp.w - W) / 2, top};
+    return {s, W, H, left: (vp.w - W) * alignX, top};
   };
 
-  // 1 · Seeing — the live 3D view
-  const vid = fit(768, 1260, L.landscape ? 330 : 0, mix(1.12, 1.04, progress(frame, 1464, 220, ease.soft)));
+  // 1 · Seeing — the live 3D view: the whole head turning with all 17 points
+  // (wāw's point 16, al-Shafatān, at the lips, is where the tap lands)
+  const vidZoom = (fr: number) => mix(1.12, 1.04, progress(fr, 1464, 220, ease.soft));
+  const vid = fit(768, 1260, L.landscape ? 330 : 0, vidZoom(frame), 1);
+  const vidAtTap = fit(768, 1260, L.landscape ? 330 : 0, vidZoom(CUE.understanding - 12), 1);
+  const POINT16_IN_TAKE = {x: 690, y: 540}; // marker 16 in the slowed head-rotate take at the tap frame
   // 2 · Understanding — the wāw lesson, scrolling gently
   const waw = MK_SCREENS.waw.natural;
   const wawFit = fit(waw.width, waw.height, (L.landscape ? 120 : 0) + progress(frame, tap1 + 10, 120, ease.inOut) * (L.landscape ? 260 : 40), 1);
@@ -330,7 +334,7 @@ export const SceneExperience: React.FC = () => {
   const prFit = fit(pr.width, pr.height, L.landscape ? 190 : 0, 1);
   const opt = R.practice.optHalq;
   const tapAt = {x: prFit.left + (opt.x + opt.w * 0.32) * prFit.s, y: prFit.top + (opt.y + opt.h / 2) * prFit.s};
-  const revealAt = {x: vp.w / 2, y: vp.h * 0.46};
+  const revealAt = {x: vidAtTap.left + POINT16_IN_TAKE.x * vidAtTap.s, y: vidAtTap.top + POINT16_IN_TAKE.y * vidAtTap.s};
   const maxR = Math.hypot(vp.w, vp.h);
 
   const layer: React.CSSProperties = {position: 'absolute', inset: 0, overflow: 'hidden'};
@@ -356,8 +360,8 @@ export const SceneExperience: React.FC = () => {
       >
         {/* 1 · 3D view */}
         <div style={{...layer, transform: `scale(${1 + open * 0.08})`, opacity: 1 - open * 0.6}}>
-          <Sequence from={1464} durationInFrames={349} layout="none">
-            <OffthreadVideo src={staticFile('makhraj/video/3d-point5-orbit-slow.mp4')} muted style={{position: 'absolute', left: vid.left, top: vid.top, width: vid.W, height: vid.H, maxWidth: 'none'}} />
+          <Sequence from={1464} durationInFrames={336} layout="none">
+            <OffthreadVideo src={staticFile('makhraj/video/3d-head-rotate-slow.mp4')} muted style={{position: 'absolute', left: vid.left, top: vid.top, width: vid.W, height: vid.H, maxWidth: 'none'}} />
           </Sequence>
         </div>
         <TapRipple x={revealAt.x} y={revealAt.y} at={tap1} />
