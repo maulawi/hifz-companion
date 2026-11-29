@@ -166,7 +166,7 @@ export const TRACT_ANCHORS = {
   nasal: {x: 410, y: 196},
 } as const;
 
-export const VocalTract: React.FC<{size: number; draw: number; glow?: number; opacity?: number; style?: React.CSSProperties}> = ({size, draw, glow = 1, opacity = 1, style}) => (
+export const VocalTract: React.FC<{size: number; draw: number; glow?: number; opacity?: number; style?: React.CSSProperties; color?: string; weight?: number}> = ({size, draw, glow = 1, opacity = 1, style, color = MK.gold, weight = 1.4}) => (
   <svg width={size} height={size} viewBox="0 0 600 600" style={{overflow: 'visible', opacity, ...style}}>
     <defs>
       <filter id="mk-tract-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -177,8 +177,8 @@ export const VocalTract: React.FC<{size: number; draw: number; glow?: number; op
       const p = Math.min(1, Math.max(0, draw * 1.35 - i * 0.04));
       return (
         <g key={i}>
-          <path d={d} fill="none" stroke={rgba(MK.gold, 0.45 * glow)} strokeWidth={5} filter="url(#mk-tract-glow)" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} strokeLinecap="round" />
-          <path d={d} fill="none" stroke={MK.gold} strokeWidth={1.4} vectorEffect="non-scaling-stroke" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} strokeLinecap="round" />
+          <path d={d} fill="none" stroke={rgba(color, 0.45 * glow)} strokeWidth={5} filter="url(#mk-tract-glow)" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} strokeLinecap="round" />
+          <path d={d} fill="none" stroke={color} strokeWidth={weight} vectorEffect="non-scaling-stroke" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} strokeLinecap="round" />
         </g>
       );
     })}

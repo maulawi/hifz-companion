@@ -3,6 +3,8 @@ import {Composition, Series} from 'remotion';
 import {BATCHES} from './compositions/batches';
 import {HifzLabCompiled} from './compositions/HifzLabCompiled';
 import {MakhrajLab} from './makhraj/MakhrajLab';
+import {MakhrajLabMS} from './makhraj/ms/MakhrajLabMS';
+import {MS_DURATION} from './makhraj/ms/theme';
 import {MAKHRAJ_DURATION} from './makhraj/theme';
 import {COMPILED_DURATION} from './compositions/compiled.timeline';
 import {canvas, formats} from './styles/brand';
@@ -58,5 +60,7 @@ export const RemotionRoot: React.FC = () => (
     {/* Makhraj Lab launch film — one composition, two formats */}
     <Composition id="MakhrajLab-Landscape" component={MakhrajLab} durationInFrames={MAKHRAJ_DURATION} fps={30} width={1920} height={1080} defaultProps={{url: '', music: true, sfx: true, voiceover: true}} />
     <Composition id="MakhrajLab-Vertical" component={MakhrajLab} durationInFrames={MAKHRAJ_DURATION} fps={30} width={1080} height={1920} defaultProps={{url: '', music: true, sfx: true, voiceover: true}} />
+    <Composition id="MakhrajLabMS-Landscape" component={MakhrajLabMS} durationInFrames={MS_DURATION} fps={30} width={1920} height={1080} defaultProps={{url: '', music: true, sfx: true, voiceover: true}} />
+    <Composition id="MakhrajLabMS-Vertical" component={MakhrajLabMS} durationInFrames={MS_DURATION} fps={30} width={1080} height={1920} defaultProps={{url: '', music: true, sfx: true, voiceover: true}} />
   </>
 );
