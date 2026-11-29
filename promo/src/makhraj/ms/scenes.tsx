@@ -296,7 +296,7 @@ export const SceneSteps: React.FC = () => {
   const start = C.kenali - 12;
   const v = win(frame, start, 1196, 1, 14);
   if (v <= 0) return null;
-  const box: Box = L.landscape ? {x: 760, y: 0, w: 1160, h: L.h} : {x: 0, y: 0, w: L.w, h: L.h};
+  const box: Box = L.landscape ? {x: 780, y: 70, w: 1060, h: 940} : {x: 0, y: 0, w: L.w, h: L.h};
   const inner: Box = {x: 0, y: 0, w: box.w, h: box.h};
   const slide = (k: number) => progress(frame, STEPS[k].at - 8, 16, ease.inOut);
   const active = STEPS.reduce((acc, s, k) => (frame >= s.at - 8 ? k : acc), 0);
@@ -304,7 +304,7 @@ export const SceneSteps: React.FC = () => {
   const lettersFocus = r(640, 296, 1480, 1056);
   const screens = [
     {screen: MK_SCREENS.letters, focus: lettersFocus, overlay: <DrawRing rect={R.letters.tileWaw} draw={progress(frame, C.kenali + 12, 14, ease.out)} r={18} />},
-    {screen: MK_SCREENS.waw, focus: r(0, 700, 704, 1280), overlay: <DrawUnderline rect={R.waw.whereHeading} draw={progress(frame, C.fahami + 14, 16, ease.out)} />},
+    {screen: MK_SCREENS.waw, focus: r(0, 520, 704, 1200), overlay: <DrawUnderline rect={R.waw.whereHeading} draw={progress(frame, C.fahami + 14, 16, ease.out)} />},
     {screen: MK_SCREENS.glossary, focus: r(0, 600, 703, 1200), overlay: <DrawUnderline rect={R.glossary.sifahLine} draw={progress(frame, C.pelajari + 14, 18, ease.out)} />},
     {screen: MK_SCREENS.practice, focus: R.practice.card, overlay: <DrawRing rect={R.practice.optHalq} draw={progress(frame, C.latihan - 4, 14, ease.out)} r={26} />},
   ];
@@ -314,7 +314,19 @@ export const SceneSteps: React.FC = () => {
   return (
     <AbsoluteFill style={{opacity: v}}>
       <Paper tone={L.landscape ? 'forest' : 'paper'} />
-      <div style={{position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, overflow: 'hidden', clipPath: `inset(${(1 - progress(frame, start, 16, ease.inOut)) * 100}% 0 0 0)`}}>
+      <div
+        style={{
+          position: 'absolute',
+          left: box.x,
+          top: box.y,
+          width: box.w,
+          height: box.h,
+          overflow: 'hidden',
+          clipPath: `inset(${(1 - progress(frame, start, 16, ease.inOut)) * 100}% 0 0 0)`,
+          borderRadius: L.landscape ? 36 : 0,
+          boxShadow: L.landscape ? '0 40px 90px -30px rgba(0,0,0,0.6)' : undefined,
+        }}
+      >
         {screens.map((sc, k) => {
           const inK = k === 0 ? 1 : slide(k);
           const outK = k < 3 ? slide(k + 1) : 0;
